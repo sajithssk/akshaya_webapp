@@ -363,3 +363,6 @@ h3 { font-family: Montserrat, "Noto Sans Malayalam", system-ui, sans-serif; }
 .hero-status.open .st-dot { color: #4ade80; }
 .hero-status.soon .st-dot { color: #fbbf24; }
 .hero-status.closed .st-dot { color: #ff8a8a; }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; line-height: 1.15; }
+.brand img { height: 38px; width: auto; flex: none; }
