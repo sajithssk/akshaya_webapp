@@ -222,15 +222,17 @@ section[id] { scroll-margin-top: 72px; }
 
 dialog#detail {
   border: 0; padding: 0; background: transparent; color: var(--ink);
-  width: 100%; max-width: none; max-height: none; margin: auto 0 0;
+  width: min(92vw, 520px); max-width: none; max-height: none; margin: auto;
 }
-dialog#detail::backdrop { background: rgba(11,20,34,.55); animation: fade .25s ease both; }
+dialog#detail::backdrop { background: rgba(11,20,34,.55); animation: fade .45s ease both; }
 .sheet {
-  position: relative; background: var(--card); border-radius: 24px 24px 0 0;
-  padding: 28px 20px 28px; max-height: 85vh; max-height: 85dvh; overflow: auto; overscroll-behavior: contain;
-  will-change: transform; backface-visibility: hidden;
-  animation: sheet .32s cubic-bezier(.22,.8,.2,1) both;
+  position: relative; background: var(--card); border-radius: 24px; padding: 28px 22px;
+  max-height: 85vh; max-height: 85dvh; overflow: auto; overscroll-behavior: contain;
+  will-change: transform, opacity; backface-visibility: hidden;
+  animation: pop-in .3s ease both, pop-scale .7s cubic-bezier(.34,1.45,.5,1) both;
 }
+dialog#detail.closing::backdrop { animation: fade-out .25s ease both; }
+dialog#detail.closing .sheet { animation: pop-out .25s ease both; }
 .sheet h3 { margin: 0 0 16px; font-size: 1.4rem; line-height: 1.25; color: var(--green-dark); padding-right: 40px; }
 .d-cat { margin: 0 0 4px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .d-row { padding: 12px 0; border-top: 1px solid var(--line); }
@@ -253,18 +255,19 @@ dialog#detail::backdrop { background: rgba(11,20,34,.55); animation: fade .25s e
   }
   .nav a { border: 0; border-radius: 999px; padding: 0 16px; min-height: 40px; }
   .nav a:hover { background: var(--green-soft); }
-  dialog#detail { width: 520px; margin: auto; }
-  .sheet { border-radius: 24px; animation-name: pop; padding: 32px 28px; }
+  .sheet { padding: 32px 28px; }
 }
 
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 html:has(dialog#detail[open]) { overflow: hidden; }
-@keyframes sheet { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
-@keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-scale { from { transform: scale(.8); } to { transform: scale(1); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.94); } }
+@keyframes fade-out { to { opacity: 0; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet, dialog#detail::backdrop, .nav.open { animation: none; }
+  .sheet, dialog#detail::backdrop, dialog#detail.closing .sheet, dialog#detail.closing::backdrop, .nav.open { animation: none; }
 }
 
 :root {
