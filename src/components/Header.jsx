@@ -11,7 +11,7 @@ export default function Header({ lang, u, onToggleLang }) {
     <header className="top">
       <div className="wrap top-row">
         <a className="brand" href="#top">
-          <img src="logo.png" alt="" width="55" height="38" />
+          <img src="logo.png" alt="" width="49" height="34" />
           {t(SITE.centre.name, lang)}
         </a>
         <nav className={"nav" + (open ? " open" : "")} id="nav" aria-label="Main">
