@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import SITE from "../content.js";
 import { t, digits, telHref } from "../lib.js";
 
@@ -24,14 +24,28 @@ function AskLink({ item, lang, u }) {
 export default function ServiceDialog({ selected, lang, u, onClose }) {
   const ref = useRef(null);
 
+  const [shown, setShown] = useState(null);
+
   useEffect(() => {
     const dialog = ref.current;
-    if (selected && !dialog.open) dialog.showModal();
-    if (!selected && dialog.open) dialog.close();
+    if (selected) {
+      dialog.classList.remove("closing");
+      setShown(selected);
+      if (!dialog.open) dialog.showModal();
+      return undefined;
+    }
+    if (!dialog.open) return undefined;
+    dialog.classList.add("closing");
+    const id = setTimeout(() => {
+      dialog.close();
+      dialog.classList.remove("closing");
+      setShown(null);
+    }, 250);
+    return () => clearTimeout(id);
   }, [selected]);
 
-  const item = selected && selected.item;
-  const group = selected && selected.group;
+  const item = shown && shown.item;
+  const group = shown && shown.group;
   const pending = <span className="d-pending">{u.toBeAdded}</span>;
 
   return (
@@ -39,7 +53,7 @@ export default function ServiceDialog({ selected, lang, u, onClose }) {
       id="detail"
       ref={ref}
       aria-label="Service details"
-      onClose={onClose}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
     >
       {item && (
