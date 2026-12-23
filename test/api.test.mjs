@@ -136,8 +136,8 @@ test("a new admin must choose a password before doing anything", async () => {
   assert.equal((await father.post("login", { username: "father", password: temporary })).mustChange, true);
   assert.equal((await father.get("content")).error, "mustChange");
   assert.equal((await father.post("admins", { username: "sneaky" })).error, "mustChange");
-  assert.equal((await father.post("password", { next: "12345" })).error, "shortPassword");
-  assert.equal((await father.post("password", { next: "father1" })).mustChange, false);
+  assert.equal((await father.post("account", { next: "12345" })).error, "shortPassword");
+  assert.equal((await father.post("account", { next: "father1" })).mustChange, false);
   assert.equal((await father.get("content")).status, 200);
   assert.equal((await new Browser().post("login", { username: "father", password: temporary })).error, "wrongLogin");
 });
@@ -145,24 +145,56 @@ test("a new admin must choose a password before doing anything", async () => {
 test("changing a password needs the old one and signs other browsers out", async () => {
   const phone = new Browser("10.0.9.1");
   assert.equal((await phone.post("login", { username: "father", password: "father1" })).status, 200);
-  assert.equal((await father.post("password", { current: "wrong", next: "father9" })).error, "wrongCurrent");
-  assert.equal((await father.post("password", { current: "father1", next: "father9" })).status, 200);
+  assert.equal((await father.post("account", { current: "wrong", next: "father9" })).error, "wrongCurrent");
+  assert.equal((await father.post("account", { current: "father1", next: "father9" })).status, 200);
   assert.equal((await phone.get("content")).error, "signedOut");
-  assert.equal((await father.post("password", { current: "father9", next: "father1" })).status, 200);
+  assert.equal((await father.post("account", { current: "father9", next: "father1" })).status, 200);
   assert.ok(father.jar.get("__Host-device"), "this browser is known now");
+});
+
+test("an admin changes the own username, alone or with the password", async () => {
+  const owner = (await me.get("me")).user;
+  const phone = new Browser("10.0.9.2");
+  await phone.post("login", { username: "father", password: "father1" });
+  assert.equal((await father.post("account", { username: "dad" })).error, "wrongCurrent");
+  assert.equal((await father.post("account", { current: "father1", username: "a b" })).error, "badUsername");
+  assert.equal((await father.post("account", { current: "father1", username: "father\uFE0F" })).error, "badUsername", "invisible characters");
+  assert.equal((await father.post("account", { current: "father1", username: "അച്ഛൻ" })).user, "അച്ഛൻ", "Malayalam names work");
+  assert.equal((await father.post("account", { current: "father1", username: "father" })).user, "father");
+  assert.equal((await father.post("account", { current: "father1", username: owner.toUpperCase() })).error, "nameTaken");
+  assert.equal((await father.post("account", { current: "father1", username: owner, next: "stolen1" })).error, "nameTaken");
+  assert.equal((await father.get("me")).user, "father", "nothing changed so far");
+
+  for (let i = 0; i < 6; i += 1) assert.equal((await father.post("account", { current: "father1", username: owner })).error, "nameTaken", "a taken name is not a wrong password");
+
+  await father.post("change", { op: "save", kind: "product", value: { name: { en: "Father's pick" } } });
+  await father.post("admins", { username: "guest" });
+  assert.equal((await father.post("account", { current: "father1", username: " Dad " })).user, "dad");
+  assert.equal((await me.get("history")).changes[0].admin, "dad", "past changes follow the new name");
+  const guest = (await me.get("admins")).admins.find((a) => a.username === "guest");
+  assert.equal(guest.addedBy, "dad");
+  await me.post("admins/remove", { id: guest.id });
+  assert.equal((await phone.get("me")).user, "dad", "other browsers stay signed in");
+  assert.equal((await new Browser("10.0.9.3").post("login", { username: "father", password: "father1" })).error, "wrongLogin");
+  assert.equal((await new Browser("10.0.9.3").post("login", { username: "dad", password: "father1" })).status, 200);
+
+  assert.deepEqual(await father.post("account", { current: "father1", username: "father", next: "both99" }), { status: 200, user: "father", mustChange: false });
+  assert.equal((await phone.get("me")).user, null, "a new password signs other browsers out");
+  assert.equal((await father.post("account", { current: "both99", next: "father1" })).status, 200);
+  assert.equal((await me.get("admins")).admins.filter((a) => a.username === "father").length, 1);
 });
 
 test("a sign-in at the moment of a reset does not survive it", async () => {
   const { temporary: first } = await me.post("admins", { username: "racer" });
   const racer = new Browser("10.0.8.1");
   await racer.post("login", { username: "racer", password: first });
-  await racer.post("password", { next: "racer00" });
+  await racer.post("account", { next: "racer00" });
   const { id } = (await me.get("admins")).admins.find((a) => a.username === "racer");
   const thieves = Array.from({ length: 6 }, (_, i) => new Browser(`10.0.7.${i}`));
   await Promise.all([...thieves.map((b) => b.post("login", { username: "racer", password: "racer00" })), me.post("admins/reset", { id })]);
   for (const thief of thieves) {
     assert.equal((await thief.get("content")).error, "signedOut");
-    assert.equal((await thief.post("password", { next: "stolen1" })).error, "signedOut");
+    assert.equal((await thief.post("account", { next: "stolen1" })).error, "signedOut");
   }
   assert.equal((await me.post("admins/remove", { id })).status, 200);
   assert.equal((await racer.get("content")).error, "signedOut");
@@ -192,7 +224,7 @@ test("reset and removal end sessions at once; the last admin stays", async () =>
   assert.equal((await father.get("content")).error, "signedOut");
   assert.equal((await father.post("login", { username: "father", password: "father1" })).error, "wrongLogin");
   assert.equal((await father.post("login", { username: "father", password: temporary })).mustChange, true);
-  await father.post("password", { next: "father2" });
+  await father.post("account", { next: "father2" });
   const both = await Promise.all([me.post("admins/remove", { id: his }), father.post("admins/remove", { id: mine })]);
   assert.equal(both.filter((r) => r.status === 200).length, 1);
   const left = both[0].status === 200 ? me : father;
@@ -207,7 +239,8 @@ test("locked out: a new setup code gives an existing admin a new password, once"
   await start(CODE_2);
   const owner = new Browser("10.0.3.1");
   assert.equal((await owner.post("setup", { code: CODE, username: name, password: "again1" })).error, "wrongCode");
-  assert.equal((await owner.post("setup", { code: CODE_2, username: "stranger", password: "again1" })).error, "noSuchAdmin");
+  const unknown = await owner.post("setup", { code: CODE_2, username: "stranger", password: "again1" });
+  assert.deepEqual([unknown.error, unknown.names], ["noSuchAdmin", [name]], "whoever has the code can see the names");
   assert.equal((await owner.post("setup", { code: CODE_2, username: name, password: "again1" })).status, 200);
   assert.equal((await owner.get("admins")).admins.length, 1);
   assert.equal((await left.b.get("content")).error, "signedOut");

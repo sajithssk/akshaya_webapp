@@ -4,7 +4,7 @@ import { UI } from "../i18n.js";
 import { fmtDate } from "../hours.js";
 import { t } from "../lib.js";
 import { Screen } from "./Editor.jsx";
-import { PasswordForm } from "./SignIn.jsx";
+import { AccountForm } from "./SignIn.jsx";
 import { Ask, Button, Field, Message, Tag } from "./ui.jsx";
 import { call, errorText, go, useAdmin } from "./state.js";
 
@@ -66,7 +66,7 @@ export function Admins() {
         <div className="card" key={a.id}>
           <div><strong>{a.username}</strong> {a.you && <Tag>{s.you}</Tag>} {a.waiting && <Tag look="warn">{s.waiting}</Tag>}</div>
           {a.addedBy && <small>{s.addedBy(a.addedBy, when(a.at, lang))}</small>}
-          {a.you ? <a className="b line" href="#password">{s.changeMine}</a> : (
+          {a.you ? <a className="b line" href="#account">{s.changeMine}</a> : (
             <div className="pair">
               <Button look="line" disabled={busy} onClick={() => setAsking({ kind: "reset", admin: a })}>{s.reset}</Button>
               <Button look="danger-line" disabled={busy} onClick={() => setAsking({ kind: "remove", admin: a })}>{s.remove}</Button>
@@ -87,9 +87,14 @@ export function Admins() {
   );
 }
 
-export function MyPassword() {
-  const { s, flash } = useAdmin();
-  return <Screen title={s.changeMine} backTo="admins"><PasswordForm needsCurrent onDone={() => { flash(s.passwordChanged); go("admins"); }} /></Screen>;
+export function MyAccount() {
+  const { s, flash, user, setMe } = useAdmin();
+  const done = (who) => {
+    flash(who.user === user ? s.passwordChanged : s.usernameChanged(who.user));
+    setMe(who);
+    go("");
+  };
+  return <Screen title={s.account}><AccountForm key={user} onDone={done} /></Screen>;
 }
 
 function shown(key, v, s, lang) {

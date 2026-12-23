@@ -87,31 +87,48 @@ export function SignIn({ setup, again, onIn }) {
   );
 }
 
-export function PasswordForm({ needsCurrent, onDone, onExpired }) {
-  const { s, guard } = useAdmin();
-  const [f, setF] = useState({ current: "", next: "", again: "" });
-  const { send, busy, error, setError } = useSend("password", onDone, onExpired ? { onExpired } : { run: guard });
+// One panel for the admin's own username and password; either can be changed alone.
+export function AccountForm({ onDone }) {
+  const { s, guard, user } = useAdmin();
+  const [f, setF] = useState({ username: user, next: "", again: "", current: "" });
+  const { send, busy, error, setError } = useSend("account", onDone, { run: guard });
   const set = (key) => (v) => setF({ ...f, [key]: v });
+  const renamed = f.username.trim().toLowerCase() !== user;
   const submit = (e) => {
     e.preventDefault();
-    if (f.next !== f.again) setError(s.errors.notSame); else send({ current: f.current, next: f.next });
+    if (f.next && f.next !== f.again) setError(s.errors.notSame);
+    else send({ current: f.current, ...(renamed && { username: f.username }), ...(f.next && { next: f.next }) });
   };
   return (
     <form className="stack" onSubmit={submit}>
-      {needsCurrent && <PasswordField label={s.currentPassword} autoComplete="current-password" value={f.current} onChange={set("current")} />}
-      <PasswordField label={s.newPassword} hint={s.min6} autoComplete="new-password" value={f.next} onChange={set("next")} />
-      <PasswordField label={s.again} autoComplete="new-password" value={f.again} onChange={set("again")} />
+      <div className="card">
+        <Field label={s.username} hint={s.usernameHint}><input {...nameBox} value={f.username} onChange={(e) => set("username")(e.target.value)} /></Field>
+        <PasswordField label={s.newPassword} hint={s.keepPassword} autoComplete="new-password" required={false} value={f.next} onChange={set("next")} />
+        <PasswordField label={s.again} autoComplete="new-password" required={Boolean(f.next)} value={f.again} onChange={set("again")} />
+      </div>
+      <PasswordField label={s.currentPassword} hint={s.currentHint} autoComplete="current-password" value={f.current} onChange={set("current")} />
       {error}
-      <button className="b" type="submit" disabled={busy}>{s.savePassword}</button>
+      <button className="b amber" type="submit" disabled={busy || !(renamed || f.next)}>{busy ? s.saving : s.save}</button>
     </form>
   );
 }
 
 export function OwnPassword({ onDone, onExpired, onSignOut }) {
   const { s } = useAdmin();
+  const [f, setF] = useState({ next: "", again: "" });
+  const { send, busy, error, setError } = useSend("account", onDone, { onExpired });
+  const submit = (e) => {
+    e.preventDefault();
+    if (f.next !== f.again) setError(s.errors.notSame); else send({ next: f.next });
+  };
   return (
     <Card title={s.ownTitle} sub={s.ownSub}>
-      <PasswordForm onDone={onDone} onExpired={onExpired} />
+      <form className="stack" onSubmit={submit}>
+        <PasswordField label={s.newPassword} hint={s.min6} autoComplete="new-password" value={f.next} onChange={(next) => setF({ ...f, next })} />
+        <PasswordField label={s.again} autoComplete="new-password" value={f.again} onChange={(again) => setF({ ...f, again })} />
+        {error}
+        <button className="b" type="submit" disabled={busy}>{s.savePassword}</button>
+      </form>
       <Button look="line" icon="out" onClick={onSignOut}>{s.signOut}</Button>
     </Card>
   );

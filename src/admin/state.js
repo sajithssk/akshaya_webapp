@@ -25,7 +25,7 @@ export async function call(method, path, body) {
 
 export function errorText(s, e) {
   const found = s.errors[e.message] || s.errors.server;
-  return typeof found === "function" ? found(e.body.minutes) : found;
+  return typeof found === "function" ? found(e.body) : found;
 }
 
 // Below this width the preview covers the page, as in admin.css.
