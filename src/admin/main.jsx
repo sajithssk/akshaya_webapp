@@ -102,13 +102,25 @@ function App() {
     if (ready) call("GET", "content").then((r) => setContent(r.content), (e) => (e.message === "signedOut" ? setMe({ user: null, setup: false }) : setProblem(e.message)));
   }, [ready]);
 
+  // Coming back to an open tab or window also counts as opening the admin, which keeps it signed in.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const opened = () => { if (!document.hidden) call("GET", "me").catch(() => {}); };
+    document.addEventListener("visibilitychange", opened);
+    window.addEventListener("focus", opened);
+    return () => {
+      document.removeEventListener("visibilitychange", opened);
+      window.removeEventListener("focus", opened);
+    };
+  }, [ready]);
+
   useEffect(() => {
     if (!toast) return undefined;
     const id = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(id);
   }, [toast]);
 
-  // When the 12 hours are over, sign-in opens on top and the interrupted step then runs again.
+  // When this browser is no longer signed in, sign-in opens on top and the interrupted step then runs again.
   const guard = useCallback(async (step) => {
     try {
       return await step();
