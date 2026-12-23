@@ -1,5 +1,5 @@
 import { ApiError, json, readJson } from "./http.js";
-import { addAdmin, changeAccount, clearSession, currentAdmin, hasAdmins, listAdmins, login, logout, removeAdmin, resetAdmin, setup } from "./auth.js";
+import { addAdmin, changeAccount, clearSession, currentAdmin, hasAdmins, listAdmins, login, logout, removeAdmin, resetAdmin, setup, staySignedIn } from "./auth.js";
 import { findPlace } from "./maplink.js";
 import { editable, history, saveChange, undo } from "./store.js";
 
@@ -35,7 +35,7 @@ async function route({ request, env, path }) {
   if (name === "GET me") {
     const admin = await currentAdmin(request, env.DB);
     return admin
-      ? { body: { user: admin.username, mustChange: admin.mustChange } }
+      ? { body: { user: admin.username, mustChange: admin.mustChange }, cookies: await staySignedIn(request, env.DB, admin) }
       : { body: { user: null, setup: !(await hasAdmins(env.DB)) } };
   }
 

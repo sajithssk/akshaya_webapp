@@ -3,7 +3,8 @@ import { createTables, isDuplicate, isMissingTable } from "./store.js";
 
 const SESSION = "__Host-session";
 const DEVICE = "__Host-device";
-const SESSION_SECONDS = 12 * 3600;
+const SESSION_SECONDS = 7 * 86400;
+const TEMP_SESSION_SECONDS = 12 * 3600;
 const DEVICE_SECONDS = 400 * 86400;
 const TEMP_SECONDS = 48 * 3600;
 // The free plan allows about 10 ms of CPU per request. The secret pepper is what protects a leaked database.
@@ -50,15 +51,30 @@ const cookie = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${max
 export const clearSession = () => cookie(SESSION, "", 0);
 
 // Works only while the password that was just checked is still the current one.
-async function startSession(db, adminId, passwordHash) {
+async function startSession(db, adminId, passwordHash, seconds = SESSION_SECONDS) {
   const token = randomToken();
   const [, added] = await db.batch([
     db.prepare("DELETE FROM sessions WHERE expires < ?").bind(now()),
     db.prepare("INSERT INTO sessions (hash, admin_id, expires) SELECT ?, id, ? FROM admins WHERE id = ? AND hash = ?")
-      .bind(await sha(token), now() + SESSION_SECONDS, adminId, passwordHash)
+      .bind(await sha(token), now() + seconds, adminId, passwordHash)
   ]);
   if (!added.meta.changes) throw new ApiError(401, "wrongLogin");
-  return cookie(SESSION, token, SESSION_SECONDS);
+  return cookie(SESSION, token, seconds);
+}
+
+// Opening the admin keeps this browser signed in for another 7 days; saved at most once an hour.
+export async function staySignedIn(request, db, admin) {
+  const until = now() + SESSION_SECONDS;
+  if (admin.mustChange || until - admin.expires < 3600) return [];
+  const token = readCookie(request, SESSION);
+  try {
+    const { meta } = await db.prepare("UPDATE sessions SET expires = ? WHERE hash = ?").bind(until, await sha(token)).run();
+    return meta.changes ? [cookie(SESSION, token, SESSION_SECONDS)] : [];
+  } catch (e) {
+    // The page can still open for the time that is left.
+    console.error("stay signed in", e && e.message);
+    return [];
+  }
 }
 
 // Remembers this browser, so wrong tries made elsewhere cannot keep its owner out.
@@ -75,9 +91,9 @@ export async function currentAdmin(request, db) {
   const token = readCookie(request, SESSION);
   if (!token) return null;
   try {
-    const row = await db.prepare("SELECT a.id, a.username, a.must_change, a.salt, a.hash, a.iterations FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.hash = ? AND s.expires > ?")
+    const row = await db.prepare("SELECT a.id, a.username, a.must_change, a.salt, a.hash, a.iterations, s.expires FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.hash = ? AND s.expires > ?")
       .bind(await sha(token), now()).first();
-    return row && { id: row.id, username: row.username, mustChange: row.must_change === 1, secret: [row.salt, row.hash, row.iterations] };
+    return row && { id: row.id, username: row.username, mustChange: row.must_change === 1, secret: [row.salt, row.hash, row.iterations], expires: row.expires };
   } catch (e) {
     if (isMissingTable(e)) return null;
     throw e;
@@ -152,7 +168,7 @@ export async function login({ request, env, body }) {
   if (!row || !equal(hash, row.hash)) throw new ApiError(401, "wrongLogin");
   if (row.must_change && row.temp_expires < now()) throw new ApiError(401, "tempExpired");
 
-  const cookies = [await startSession(db, row.id, row.hash)];
+  const cookies = [await startSession(db, row.id, row.hash, row.must_change ? TEMP_SESSION_SECONDS : SESSION_SECONDS)];
   if (!row.device && !row.must_change) cookies.push(await rememberDevice(db, row.id));
   await db.batch([
     ...limits.filter((l) => !l.key.startsWith("net|")).map((l) => db.prepare("DELETE FROM attempts WHERE key = ?").bind(l.key)),
