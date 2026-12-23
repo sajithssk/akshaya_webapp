@@ -1,8 +1,9 @@
-import SITE from "../content.js";
+import { useSite } from "../site.js";
 import { digits, directionsUrl, telHref } from "../lib.js";
 
 export default function ActionLinks({ u }) {
-  const { phones, whatsapp } = SITE.centre;
+  const { centre } = useSite();
+  const { phones, whatsapp } = centre;
   const phone = phones[0];
   return (
     <div className="actions">
@@ -10,7 +11,7 @@ export default function ActionLinks({ u }) {
       {whatsapp && (
         <a className="btn ghost" href={"https://wa.me/" + digits(whatsapp)} target="_blank" rel="noopener">{u.whatsapp}</a>
       )}
-      <a className={"btn" + (phone || whatsapp ? " ghost" : "")} href={directionsUrl()} target="_blank" rel="noopener">
+      <a className={"btn" + (phone || whatsapp ? " ghost" : "")} href={directionsUrl(centre)} target="_blank" rel="noopener">
         {u.directions}
       </a>
     </div>

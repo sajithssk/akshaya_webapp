@@ -1,4 +1,4 @@
-import SITE from "../content.js";
+import { useSite } from "../site.js";
 import { t, useReveal } from "../lib.js";
 
 function Chip({ product, index, lang }) {
@@ -7,13 +7,14 @@ function Chip({ product, index, lang }) {
 }
 
 export default function Products({ lang, u }) {
-  if (!SITE.products.length) return null;
+  const { products } = useSite();
+  if (!products.length) return null;
   return (
     <section className="wrap" id="products-section">
       <h2>{u.products}</h2>
       <ul className="chips">
-        {SITE.products.map((p, i) => (
-          <Chip key={p.name.en} product={p} index={i} lang={lang} />
+        {products.map((p, i) => (
+          <Chip key={p.id} product={p} index={i} lang={lang} />
         ))}
       </ul>
     </section>

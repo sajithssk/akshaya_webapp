@@ -1,3 +1,4 @@
+// Starting content. Once an admin saves, the live site uses the database and this is only the fallback.
 const SITE = {
   centre: {
     name: { en: "Akshaya Centre Kottarakara", ml: "അക്ഷയ കേന്ദ്രം കൊട്ടാരക്കര" },
@@ -10,12 +11,41 @@ const SITE = {
     email: "akshayakl85@gmail.com",
     lat: 9.0054568,
     lng: 76.7772778,
-    hours: {
-      en: "Monday to Saturday, 9:30 AM to 5:30 PM. Closed on Sundays and on public holidays as per the Kerala calendar.",
-      ml: "തിങ്കൾ മുതൽ ശനി വരെ, രാവിലെ 9:30 മുതൽ വൈകിട്ട് 5:30 വരെ. ഞായറാഴ്ചകളിലും കേരള കലണ്ടർ പ്രകാരമുള്ള പൊതു അവധി ദിവസങ്ങളിലും അവധി."
-    },
     schedule: { open: "09:30", close: "17:30", days: [1, 2, 3, 4, 5, 6] }
   },
+
+  // Kerala Gazette, G.O. (P) No. 22/2026/GAD. Id-ul-Fitr, Bakrid and Muharram may move with the moon.
+  specialDays: [
+    { date: "2026-12-25", reason: { en: "Christmas", ml: "ക്രിസ്മസ്" } },
+    { date: "2027-01-02", reason: { en: "Mannam Jayanthi", ml: "മന്നം ജയന്തി" } },
+    { date: "2027-01-26", reason: { en: "Republic Day", ml: "റിപ്പബ്ലിക് ദിനം" } },
+    { date: "2027-03-06", reason: { en: "Maha Sivarathri", ml: "മഹാശിവരാത്രി" } },
+    { date: "2027-03-10", reason: { en: "Id-ul-Fitr (Ramzan)", ml: "ഈദുൽ ഫിത്ർ (റംസാൻ)" } },
+    { date: "2027-03-25", reason: { en: "Maundy Thursday", ml: "പെസഹാ വ്യാഴം" } },
+    { date: "2027-03-26", reason: { en: "Good Friday", ml: "ദുഃഖവെള്ളി" } },
+    { date: "2027-03-28", reason: { en: "Easter", ml: "ഈസ്റ്റർ" } },
+    { date: "2027-04-14", reason: { en: "Dr. B.R. Ambedkar Jayanthi", ml: "ഡോ. ബി.ആർ. അംബേദ്കർ ജയന്തി" } },
+    { date: "2027-04-15", reason: { en: "Vishu", ml: "വിഷു" } },
+    { date: "2027-05-01", reason: { en: "May Day", ml: "മെയ് ദിനം" } },
+    { date: "2027-05-17", reason: { en: "Id-ul-Ad'ha (Bakrid)", ml: "ഈദുൽ അദ്ഹ (ബക്രീദ്)" } },
+    { date: "2027-06-15", reason: { en: "Muharram", ml: "മുഹറം" } },
+    { date: "2027-08-02", reason: { en: "Karkadaka Vavu", ml: "കർക്കടക വാവ്" } },
+    { date: "2027-08-14", reason: { en: "Milad-i-Sherif", ml: "നബിദിനം" } },
+    { date: "2027-08-15", reason: { en: "Independence Day", ml: "സ്വാതന്ത്ര്യദിനം" } },
+    { date: "2027-08-24", reason: { en: "Sreekrishna Jayanthi", ml: "ശ്രീകൃഷ്ണ ജയന്തി" } },
+    { date: "2027-08-28", reason: { en: "Ayyankali Jayanthi", ml: "അയ്യങ്കാളി ജയന്തി" } },
+    { date: "2027-09-11", reason: { en: "First Onam", ml: "ഒന്നാം ഓണം" } },
+    { date: "2027-09-12", reason: { en: "Thiruvonam", ml: "തിരുവോണം" } },
+    { date: "2027-09-13", reason: { en: "Third Onam", ml: "മൂന്നാം ഓണം" } },
+    { date: "2027-09-14", reason: { en: "Fourth Onam", ml: "നാലാം ഓണം" } },
+    { date: "2027-09-15", reason: { en: "Sree Narayana Guru Jayanthi", ml: "ശ്രീനാരായണ ഗുരു ജയന്തി" } },
+    { date: "2027-09-22", reason: { en: "Sree Narayana Guru Samadhi", ml: "ശ്രീനാരായണ ഗുരു സമാധി" } },
+    { date: "2027-10-02", reason: { en: "Gandhi Jayanthi", ml: "ഗാന്ധി ജയന്തി" } },
+    { date: "2027-10-09", reason: { en: "Mahanavami", ml: "മഹാനവമി" } },
+    { date: "2027-10-10", reason: { en: "Vijayadasami", ml: "വിജയദശമി" } },
+    { date: "2027-10-28", reason: { en: "Deepavali", ml: "ദീപാവലി" } },
+    { date: "2027-12-25", reason: { en: "Christmas", ml: "ക്രിസ്മസ്" } }
+  ],
 
   notices: [],
 
