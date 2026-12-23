@@ -1,17 +1,17 @@
 import { useState } from "react";
-import SITE from "../content.js";
+import { useSite } from "../site.js";
 import { t, useReveal } from "../lib.js";
 
-const bothLanguages = (obj) => (obj.en + " " + obj.ml).toLowerCase();
+const bothLanguages = (obj) => ((obj.en || "") + " " + (obj.ml || "")).toLowerCase();
 
 function ServiceCard({ group, items, index, lang, onOpen }) {
   const { ref, revealClass, style } = useReveal((index % 3) * 80);
   return (
-    <article ref={ref} className={"card " + revealClass} style={style}>
+    <article ref={ref} id={"group-" + group.id} className={"card " + revealClass} style={style}>
       <h3>{t(group.title, lang)}</h3>
       <ul>
         {items.map((item) => (
-          <li key={item.name.en}>
+          <li key={item.id}>
             <button className="svc" type="button" onClick={() => onOpen(item, group)}>{t(item.name, lang)}</button>
           </li>
         ))}
@@ -21,10 +21,11 @@ function ServiceCard({ group, items, index, lang, onOpen }) {
 }
 
 export default function Services({ lang, u, onOpen }) {
+  const { services } = useSite();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
-  const visible = SITE.services
+  const visible = services
     .map((group) => {
       const groupHit = bothLanguages(group.title).includes(q);
       return { group, items: group.items.filter((i) => groupHit || bothLanguages(i.name).includes(q)) };

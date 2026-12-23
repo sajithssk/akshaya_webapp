@@ -1,8 +1,8 @@
-import SITE from "../content.js";
+import { useSite } from "../site.js";
 import { t } from "../lib.js";
 
 export default function Ticker({ lang, onOpen }) {
-  const entries = SITE.services.flatMap((group) => group.items.map((item) => ({ item, group })));
+  const entries = useSite().services.flatMap((group) => group.items.map((item) => ({ item, group })));
   return (
     <div className="ticker">
       <div className="ticker-track">

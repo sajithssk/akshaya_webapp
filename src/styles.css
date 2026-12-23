@@ -374,3 +374,6 @@ h3 { font-family: Montserrat, "Noto Sans Malayalam", system-ui, sans-serif; }
 .brand { display: inline-flex; align-items: center; gap: 10px; line-height: 1.15; }
 .brand img { height: 34px; width: auto; flex: none; }
 @media (max-width: 480px) { .brand { font-size: .92rem; gap: 8px; } }
+
+.boot { display: grid; place-items: center; min-height: 90vh; margin: 0; }
+.lines { white-space: pre-line; }

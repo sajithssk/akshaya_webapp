@@ -1,18 +1,19 @@
 import { useState } from "react";
-import SITE from "../content.js";
+import { useSite } from "../site.js";
 import { t } from "../lib.js";
 
 export default function Header({ lang, u, onToggleLang }) {
+  const site = useSite();
   const [open, setOpen] = useState(false);
   const links = [["services-section", u.navServices], ["visit", u.navVisit]];
-  if (SITE.products.length) links.splice(1, 0, ["products-section", u.navProducts]);
+  if (site.products.length) links.splice(1, 0, ["products-section", u.navProducts]);
 
   return (
     <header className="top">
       <div className="wrap top-row">
         <a className="brand" href="#top">
-          <img src="logo.png" alt="" width="49" height="34" />
-          {t(SITE.centre.name, lang)}
+          <img src="/logo.png" alt="" width="49" height="34" />
+          {t(site.centre.name, lang)}
         </a>
         <nav className={"nav" + (open ? " open" : "")} id="nav" aria-label="Main">
           {links.map(([id, label]) => (

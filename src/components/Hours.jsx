@@ -1,9 +1,8 @@
-import { fmtTime, useReveal } from "../lib.js";
-
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
+import { fmtTime, weekday } from "../hours.js";
+import { useReveal } from "../lib.js";
 
 export default function Hours({ lang, u, hours }) {
-  const { now, st, title, sub, schedule } = hours;
+  const { now, st, title, sub, week } = hours;
   const { ref, shown } = useReveal(0);
   const pct = Math.round(st.pct * 100);
   const markerAt = Math.min(Math.max(pct, 12), 88);
@@ -28,15 +27,12 @@ export default function Hours({ lang, u, hours }) {
         <span>{fmtTime(st.close, lang)}</span>
       </div>
       <div className="st-days">
-        {WEEK.map((d) => {
-          const open = schedule.days.includes(d);
-          return (
-            <div key={d} className={"st-day" + (d === now.day ? " today" : "") + (open ? "" : " off")}>
-              {u.dayLetters[d]}
-              <small>{open ? u.dayOpen : u.dayClosed}</small>
-            </div>
-          );
-        })}
+        {week.map(({ date, isOpen }) => (
+          <div key={date} className={"st-day" + (date === now.date ? " today" : "") + (isOpen ? "" : " off")}>
+            {u.dayLetters[weekday(date)]}
+            <small>{isOpen ? u.dayOpen : u.dayClosed}</small>
+          </div>
+        ))}
       </div>
     </div>
   );

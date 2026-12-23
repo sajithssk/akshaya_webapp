@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
-import SITE from "./content.js";
-import { fmtTime, getStatus, istNow } from "./lib.js";
+import { fmtDate, fmtTime, getStatus, istNow, weekday, weekPlans } from "./hours.js";
+import { t } from "./lib.js";
+import { useSite } from "./site.js";
+
+function nextOpening(next, lang, u) {
+  if (!next) return "";
+  const time = fmtTime(next.open, lang);
+  if (next.when === "today") return u.opensToday(time);
+  if (next.when === "tomorrow") return u.opensTomorrow(time);
+  return u.opensOn(next.when === "day" ? u.dayNames[weekday(next.date)] : fmtDate(next.date, lang), time);
+}
 
 export default function useHours(lang, u) {
-  const schedule = SITE.centre.schedule;
+  const { centre, specialDays } = useSite();
+  const schedule = centre.schedule;
   const [now, setNow] = useState(istNow);
 
   useEffect(() => {
@@ -18,26 +28,24 @@ export default function useHours(lang, u) {
     };
   }, []);
 
-  const st = getStatus(now, schedule);
+  const st = getStatus(now, schedule, specialDays);
   const duration = (min) => {
     const h = Math.floor(min / 60);
     return h ? `${h} ${u.hr} ${min % 60} ${u.min}` : `${min} ${u.min}`;
   };
 
+  const withReason = (line) => [t(st.reason, lang), line].filter(Boolean).join(". ");
   let title = u.stOpen;
   let sub;
   if (st.state === "closed") {
-    title = u.stClosed;
-    const time = fmtTime(st.open, lang);
-    if (st.next.when === "today") sub = u.opensToday(time);
-    else if (st.next.when === "tomorrow") sub = u.opensTomorrow(time);
-    else sub = u.opensOn(u.dayNames[st.next.day], time);
+    title = st.closedToday ? u.stClosedToday : u.stClosed;
+    sub = withReason(nextOpening(st.next, lang, u));
   } else if (st.state === "soon") {
     title = u.stSoon;
-    sub = u.closesIn(duration(st.left));
+    sub = withReason(u.closesIn(duration(st.left)));
   } else {
-    sub = u.closesAt(fmtTime(st.close, lang));
+    sub = withReason(u.closesAt(fmtTime(st.close, lang)));
   }
 
-  return { now, st, title, sub, schedule };
+  return { now, st, title, sub, week: weekPlans(now.date, schedule, specialDays) };
 }

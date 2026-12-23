@@ -1,0 +1,4 @@
+# Copy to .dev.vars for "npm run dev:api". Test values only; the real ones live in Cloudflare.
+SITE_HOST=localhost
+PEPPER=any-20-or-more-characters
+SETUP_CODE=any-20-or-more-characters

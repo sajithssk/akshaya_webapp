@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import SITE from "./content.js";
+import { useSite } from "./site.js";
 import { UI } from "./i18n.js";
 import { t, directionsUrl } from "./lib.js";
+import { inPreview, sectionOf } from "./preview.js";
 import Header from "./components/Header.jsx";
 import Hero from "./components/Hero.jsx";
 import Ticker from "./components/Ticker.jsx";
@@ -20,7 +21,9 @@ function initialLang() {
   return (navigator.language || "").startsWith("ml") ? "ml" : "en";
 }
 
-export default function App() {
+export default function App({ focus }) {
+  const site = useSite();
+  const { centre } = site;
   const [lang, setLang] = useState(initialLang);
   const [selected, setSelected] = useState(null);
   const u = UI[lang];
@@ -28,22 +31,38 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = t(SITE.centre.name, lang);
-    localStorage.setItem("lang", lang);
-  }, [lang]);
+    document.title = t(centre.name, lang);
+    if (!inPreview) localStorage.setItem("lang", lang);
+  }, [lang, centre]);
+
+  // In the admin's preview: keep the thing being edited in view.
+  useEffect(() => {
+    if (!focus) {
+      setSelected(null);
+      return;
+    }
+    const group = focus.kind === "service" && site.services.find((g) => g.id === focus.groupId);
+    const item = group && group.items.find((i) => i.id === focus.id);
+    setSelected(item ? { item, group } : null);
+    const section = focus.kind !== "service" && document.querySelector(sectionOf(focus, site, hours.now.date));
+    if (!section) return;
+    // scrollIntoView would also move the admin page around the preview.
+    const { top, height } = section.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + top - Math.max(80, (window.innerHeight - height) / 2) });
+  }, [focus, site]);
 
   const open = (item, group) => setSelected({ item, group });
 
   return (
     <>
       <div className="strip">
-        <a href={directionsUrl()} target="_blank" rel="noopener">{u.directions}</a>
+        <a href={directionsUrl(centre)} target="_blank" rel="noopener">{u.directions}</a>
       </div>
       <Header lang={lang} u={u} onToggleLang={() => setLang(lang === "en" ? "ml" : "en")} />
       <main id="top">
         <Hero u={u} hours={hours} />
         <Ticker lang={lang} onOpen={open} />
-        <Notices lang={lang} />
+        <Notices lang={lang} today={hours.now.date} />
         <Services lang={lang} u={u} onOpen={open} />
         <Products lang={lang} u={u} />
         <Visit lang={lang} u={u} hours={hours} />
