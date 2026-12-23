@@ -10,6 +10,8 @@ import Notices from "./components/Notices.jsx";
 import Services from "./components/Services.jsx";
 import Products from "./components/Products.jsx";
 import Visit from "./components/Visit.jsx";
+import Credit from "./components/Credit.jsx";
+import VisitCounter from "./components/VisitCounter.jsx";
 import ServiceDialog from "./components/ServiceDialog.jsx";
 import useHours from "./useHours.js";
 
@@ -68,7 +70,11 @@ export default function App({ focus }) {
         <Visit lang={lang} u={u} hours={hours} />
       </main>
       <footer className="foot">
-        <div className="wrap">{u.footer}</div>
+        <div className="wrap">
+          <VisitCounter u={u} />
+          {u.footer}
+          <Credit u={u} year={hours.now.date.slice(0, 4)} />
+        </div>
       </footer>
       <ServiceDialog selected={selected} lang={lang} u={u} onClose={() => setSelected(null)} />
     </>

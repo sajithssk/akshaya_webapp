@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "dev:api": "vite build && wrangler pages dev dist --port 8788 --d1 DB --compatibility-date 2026-04-01",
     "test": "node --test test/content.test.mjs",
-    "test:api": "vite build && node --test test/session.test.mjs test/api.test.mjs"
+    "test:api": "vite build && node --test test/session.test.mjs test/visits.test.mjs test/api.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
