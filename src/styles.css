@@ -388,3 +388,11 @@ h3 { font-family: Montserrat, "Noto Sans Malayalam", system-ui, sans-serif; }
 .visits.in .wheel > span { transform: translateY(calc(var(--n) * -1.7em)); animation: roll 1.7s cubic-bezier(.2,.75,.2,1) backwards; }
 @keyframes roll { from { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .visits.in .wheel > span { animation: none; } }
+
+.credit { margin-top: 16px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.2); text-align: center; }
+.credit summary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.credit summary::-webkit-details-marker { display: none; }
+.credit summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s ease; }
+.credit[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.credit a { display: block; width: fit-content; margin: 0 auto; min-height: 36px; line-height: 36px; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .credit summary::after { transition: none; } }
