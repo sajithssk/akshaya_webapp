@@ -36,7 +36,7 @@ async function newSecret(env, password) {
 
 function username(v) {
   const name = typeof v === "string" ? v.normalize("NFC").trim().toLowerCase() : "";
-  if (!/^[\p{L}\p{M}\p{N}._-]{3,30}$/u.test(name)) throw new ApiError(400, "badUsername");
+  if (!/^[\p{L}\p{M}\p{N}._-]{3,30}$/u.test(name) || /\p{Default_Ignorable_Code_Point}/u.test(name)) throw new ApiError(400, "badUsername");
   return name;
 }
 
@@ -75,9 +75,9 @@ export async function currentAdmin(request, db) {
   const token = readCookie(request, SESSION);
   if (!token) return null;
   try {
-    const row = await db.prepare("SELECT a.id, a.username, a.must_change FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.hash = ? AND s.expires > ?")
+    const row = await db.prepare("SELECT a.id, a.username, a.must_change, a.salt, a.hash, a.iterations FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.hash = ? AND s.expires > ?")
       .bind(await sha(token), now()).first();
-    return row && { id: row.id, username: row.username, mustChange: row.must_change === 1 };
+    return row && { id: row.id, username: row.username, mustChange: row.must_change === 1, secret: [row.salt, row.hash, row.iterations] };
   } catch (e) {
     if (isMissingTable(e)) return null;
     throw e;
@@ -193,7 +193,10 @@ export async function setup({ env, body }) {
   if (await db.prepare("SELECT 1 FROM used_codes WHERE hash = ?").bind(realHash).first()) throw new ApiError(401, "usedCode");
   const first = !(await hasAdmins(db));
   const existing = first ? null : await db.prepare("SELECT id FROM admins WHERE username = ?").bind(name).first();
-  if (!first && !existing) throw new ApiError(404, "noSuchAdmin");
+  if (!first && !existing) {
+    const { results } = await db.prepare("SELECT username FROM admins ORDER BY id").all();
+    throw new ApiError(404, "noSuchAdmin", { names: results.map((a) => a.username) });
+  }
 
   const secret = await newSecret(env, next);
   const useCode = db.prepare("INSERT INTO used_codes (hash, used_at) VALUES (?, ?)").bind(realHash, now());
@@ -205,26 +208,40 @@ export async function setup({ env, body }) {
     if (isDuplicate(e)) throw new ApiError(401, "usedCode");
     throw e;
   }
-  const admin = await db.prepare("SELECT id FROM admins WHERE username = ?").bind(name).first();
+  const admin = existing || await db.prepare("SELECT id FROM admins WHERE username = ?").bind(name).first();
   return { body: { user: name, mustChange: false }, cookies: [await startSession(db, admin.id, secret[1]), await rememberDevice(db, admin.id)] };
 }
 
-export async function changePassword({ env, admin, body }) {
+// Changes the signed-in admin's own username, password or both. A first sign-in must set a password.
+export async function changeAccount({ env, admin, body }) {
   const db = env.DB;
-  const next = password(body.next);
-  const row = await db.prepare("SELECT salt, hash, iterations FROM admins WHERE id = ?").bind(admin.id).first();
+  const name = body.username === undefined ? null : username(body.username);
+  const next = admin.mustChange || body.next !== undefined ? password(body.next) : null;
+  const [salt, hash, iterations] = admin.secret;
   if (!admin.mustChange) {
     await countTry(db, admin.username, { key: `change|${admin.id}`, limit: 5, seconds: QUARTER });
     const typed = typeof body.current === "string" ? body.current.slice(0, 200) : "";
-    if (!equal(await hashPassword(env, typed, row.salt, row.iterations), row.hash)) throw new ApiError(400, "wrongCurrent");
+    if (!equal(await hashPassword(env, typed, salt, iterations), hash)) throw new ApiError(400, "wrongCurrent");
   }
-  const secret = await newSecret(env, next);
-  const [changed] = await db.batch([
-    db.prepare("UPDATE admins SET salt = ?, hash = ?, iterations = ?, must_change = 0, temp_expires = NULL WHERE id = ? AND hash = ?").bind(...secret, admin.id, row.hash),
-    ...forget(db, admin.id, admin.username)
-  ]);
-  if (!changed.meta.changes) throw new ApiError(401, "signedOut");
-  return { body: { user: admin.username, mustChange: false }, cookies: [await startSession(db, admin.id, secret[1]), await rememberDevice(db, admin.id)] };
+  const secret = next === null ? admin.secret : await newSecret(env, next);
+  const passed = db.prepare("DELETE FROM attempts WHERE key = ?").bind(`change|${admin.id}`);
+  // Past changes follow the new name, so whoever takes the old one does not inherit them.
+  const rename = (table, column) => db.prepare(`UPDATE ${table} SET ${column} = ?1 WHERE ${column} = ?2 AND EXISTS (SELECT 1 FROM admins WHERE id = ?3 AND username = ?1)`).bind(name, admin.username, admin.id);
+  let changed;
+  try {
+    [changed] = await db.batch([
+      db.prepare("UPDATE admins SET username = COALESCE(?, username), salt = ?, hash = ?, iterations = ?, must_change = 0, temp_expires = NULL WHERE id = ? AND hash = ? RETURNING username").bind(name, ...secret, admin.id, hash),
+      ...(name === null ? [] : [rename("versions", "admin"), rename("admins", "added_by")]),
+      ...(next === null ? [passed] : forget(db, admin.id, admin.username))
+    ]);
+  } catch (e) {
+    if (!isDuplicate(e)) throw e;
+    await passed.run();
+    throw new ApiError(400, "nameTaken");
+  }
+  if (!changed.results.length) throw new ApiError(401, "signedOut");
+  const result = { body: { user: changed.results[0].username, mustChange: false } };
+  return next === null ? result : { ...result, cookies: [await startSession(db, admin.id, secret[1]), await rememberDevice(db, admin.id)] };
 }
 
 export async function listAdmins({ env, admin }) {
@@ -266,12 +283,13 @@ export async function resetAdmin({ env, admin, body }) {
   const db = env.DB;
   const other = await otherAdmin(db, admin, body.id);
   const temp = temporaryPassword();
-  await db.batch([
-    db.prepare("UPDATE admins SET salt = ?, hash = ?, iterations = ?, must_change = 1, temp_expires = ? WHERE id = ?")
+  const [changed] = await db.batch([
+    db.prepare("UPDATE admins SET salt = ?, hash = ?, iterations = ?, must_change = 1, temp_expires = ? WHERE id = ? RETURNING username")
       .bind(...await newSecret(env, temp), now() + TEMP_SECONDS, other.id),
     ...forget(db, other.id, other.username)
   ]);
-  return { body: { username: other.username, temporary: temp } };
+  if (!changed.results.length) throw new ApiError(409, "gone");
+  return { body: { username: changed.results[0].username, temporary: temp } };
 }
 
 export async function removeAdmin({ env, admin, body }) {

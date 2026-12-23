@@ -1,5 +1,5 @@
 import { ApiError, json, readJson } from "./http.js";
-import { addAdmin, changePassword, clearSession, currentAdmin, hasAdmins, listAdmins, login, logout, removeAdmin, resetAdmin, setup } from "./auth.js";
+import { addAdmin, changeAccount, clearSession, currentAdmin, hasAdmins, listAdmins, login, logout, removeAdmin, resetAdmin, setup } from "./auth.js";
 import { findPlace } from "./maplink.js";
 import { editable, history, saveChange, undo } from "./store.js";
 
@@ -12,7 +12,7 @@ const SIGNED_IN = {
   "POST admins": addAdmin,
   "POST admins/reset": resetAdmin,
   "POST admins/remove": removeAdmin,
-  "POST password": changePassword,
+  "POST account": changeAccount,
   "POST place": findPlace,
   "POST undo": async ({ env, admin, body }) => ({ body: await undo(env.DB, admin.username, body.version) }),
   "POST change": async ({ env, admin, body }) => {
@@ -49,7 +49,7 @@ async function route({ request, env, path }) {
 
   const admin = await currentAdmin(request, env.DB);
   if (!admin) throw new ApiError(401, "signedOut");
-  if (admin.mustChange && name !== "POST password") throw new ApiError(403, "mustChange");
+  if (admin.mustChange && name !== "POST account") throw new ApiError(403, "mustChange");
   return SIGNED_IN[name]({ request, env, body, admin });
 }
 

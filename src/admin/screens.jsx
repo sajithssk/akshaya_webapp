@@ -12,7 +12,7 @@ const LAST_DATE = "2099-12-31";
 const span = (s, lang, d) => (d.type === "hours" && d.open && d.close ? s.isShort(fmtTime(toMins(d.open), lang), fmtTime(toMins(d.close), lang)) : s.isClosed);
 
 export function Home({ onSignOut }) {
-  const { s, lang, content } = useAdmin();
+  const { s, lang, content, user } = useAdmin();
   const u = UI[lang];
   const now = istNow();
   const st = getStatus(now, content.centre.schedule, content.specialDays);
@@ -41,6 +41,7 @@ export function Home({ onSignOut }) {
         <nav className="stack" aria-label={s.more}>
           <Row icon="undo" title={s.history} sub={s.historySub} href="#history" />
           <Row icon="users" title={s.admins} sub={s.adminsSub} href="#admins" />
+          <Row icon="user" title={s.account} sub={s.accountSub(user)} href="#account" />
         </nav>
         <a className="b line phone-only" href="/" target="_blank" rel="noopener">{s.viewSite}</a>
         <Button look="line phone-only" icon="out" onClick={onSignOut}>{s.signOut}</Button>

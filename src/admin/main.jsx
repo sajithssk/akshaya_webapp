@@ -5,7 +5,7 @@ import { AdminContext, call, CallError, covers, errorText, useCovers } from "./s
 import { Button, Icon, Message } from "./ui.jsx";
 import { OwnPassword, SignIn } from "./SignIn.jsx";
 import { ContactEdit, DayEdit, GroupEdit, Home, Hours, MapEdit, NoticeEdit, Notices, ProductEdit, Products, ServiceEdit, Services, WeekEdit } from "./screens.jsx";
-import { Admins, History, MyPassword } from "./more.jsx";
+import { Admins, History, MyAccount } from "./more.jsx";
 import Preview from "./Preview.jsx";
 import "./admin.css";
 
@@ -28,12 +28,12 @@ function Page({ route, onSignOut }) {
     case "map": return <MapEdit />;
     case "history": return <History />;
     case "admins": return <Admins />;
-    case "password": return <MyPassword />;
+    case "account": return <MyAccount />;
     default: return <Home onSignOut={onSignOut} />;
   }
 }
 
-const MENU = [["", "home", "home"], ["services", "list", "services", "service", "group"], ["products", "bag", "products", "product"], ["notices", "bell", "notices", "notice"], ["hours", "clock", "hours", "week", "day"], ["contact", "pin", "contact", "map"], ["history", "undo", "history"], ["admins", "users", "admins", "password"]];
+const MENU = [["", "home", "home"], ["services", "list", "services", "service", "group"], ["products", "bag", "products", "product"], ["notices", "bell", "notices", "notice"], ["hours", "clock", "hours", "week", "day"], ["contact", "pin", "contact", "map"], ["history", "undo", "history"], ["admins", "users", "admins"], ["account", "user", "account"]];
 
 const readRoute = () => location.hash.slice(1);
 
@@ -100,7 +100,7 @@ function App() {
   const ready = user && !me.mustChange;
   useEffect(() => {
     if (ready) call("GET", "content").then((r) => setContent(r.content), (e) => (e.message === "signedOut" ? setMe({ user: null, setup: false }) : setProblem(e.message)));
-  }, [ready, user]);
+  }, [ready]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -121,7 +121,7 @@ function App() {
   }, []);
 
   const flash = useCallback((text, version) => setToast({ text, version }), []);
-  const value = useMemo(() => ({ s, lang, toggleLang: () => setLang(lang === "en" ? "ml" : "en"), content, setContent, guard, flash, previewing, togglePreview, setDraft }), [s, lang, content, guard, flash, previewing, togglePreview]);
+  const value = useMemo(() => ({ s, lang, toggleLang: () => setLang(lang === "en" ? "ml" : "en"), content, setContent, guard, flash, previewing, togglePreview, setDraft, user, setMe }), [s, lang, content, guard, flash, previewing, togglePreview, user]);
 
   const signedIn = (who) => {
     setMe(who);
