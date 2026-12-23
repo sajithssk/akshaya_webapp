@@ -377,3 +377,14 @@ h3 { font-family: Montserrat, "Noto Sans Malayalam", system-ui, sans-serif; }
 
 .boot { display: grid; place-items: center; min-height: 90vh; margin: 0; }
 .lines { white-space: pre-line; }
+
+.visits { display: grid; justify-items: center; gap: 6px; }
+.visits p { margin: 0 0 16px; font-size: 1rem; }
+.meter { display: flex; user-select: none; padding: 5px; border-radius: 10px; background: var(--ink); }
+.wheel { width: 1.25em; height: 1.7em; overflow: hidden; background: #1c2536; color: #fff; font: 700 1.6rem/1.7 Montserrat, sans-serif; text-align: center; }
+.wheel + .wheel { margin-left: 1px; }
+.wheel:last-child { background: var(--accent); color: #2a1d00; }
+.wheel > span, .wheel i { display: block; font-style: normal; }
+.visits.in .wheel > span { transform: translateY(calc(var(--n) * -1.7em)); animation: roll 1.7s cubic-bezier(.2,.75,.2,1) backwards; }
+@keyframes roll { from { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .visits.in .wheel > span { animation: none; } }

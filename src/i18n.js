@@ -46,6 +46,7 @@ export const UI = {
     email: "Email",
     hours: "Opening hours",
     whatsappHello: "Hello, I would like to know about: ",
+    visitors: "visitors",
     footer: "Akshaya Centre Kottarakara. Government service fees are set by the Kerala government."
   },
   ml: {
@@ -95,6 +96,7 @@ export const UI = {
     email: "ഇമെയിൽ",
     hours: "പ്രവർത്തന സമയം",
     whatsappHello: "നമസ്കാരം, ഇതിനെക്കുറിച്ച് അറിയണം: ",
+    visitors: "സന്ദർശകർ",
     footer: "അക്ഷയ കേന്ദ്രം കൊട്ടാരക്കര. സർക്കാർ സേവന ഫീസ് കേരള സർക്കാർ നിശ്ചയിക്കുന്നതാണ്."
   }
 };
