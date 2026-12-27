@@ -15,9 +15,9 @@ const now = () => Math.floor(Date.now() / 1000);
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" })[c]);
-const sha = async (v) => b64(await crypto.subtle.digest("SHA-256", enc.encode(v)));
+export const sha = async (v) => b64(await crypto.subtle.digest("SHA-256", enc.encode(v)));
 
-function equal(a, b) {
+export function equal(a, b) {
   let diff = a.length ^ b.length;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1));
   return diff === 0;
@@ -245,9 +245,10 @@ export async function changeAccount({ env, admin, body }) {
   const rename = (table, column) => db.prepare(`UPDATE ${table} SET ${column} = ?1 WHERE ${column} = ?2 AND EXISTS (SELECT 1 FROM admins WHERE id = ?3 AND username = ?1)`).bind(name, admin.username, admin.id);
   let changed;
   try {
+    if (name !== null) await createTables(db);
     [changed] = await db.batch([
       db.prepare("UPDATE admins SET username = COALESCE(?, username), salt = ?, hash = ?, iterations = ?, must_change = 0, temp_expires = NULL WHERE id = ? AND hash = ? RETURNING username").bind(name, ...secret, admin.id, hash),
-      ...(name === null ? [] : [rename("versions", "admin"), rename("admins", "added_by")]),
+      ...(name === null ? [] : [rename("versions", "admin"), rename("admins", "added_by"), rename("cash", "added_by"), rename("reports", "removed_by")]),
       ...(next === null ? [passed] : forget(db, admin.id, admin.username))
     ]);
   } catch (e) {

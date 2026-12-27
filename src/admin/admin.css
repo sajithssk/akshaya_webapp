@@ -61,6 +61,7 @@ textarea { min-height: 84px; resize: vertical; field-sizing: content; }
 .tag.warn { background: var(--warn-bg); color: var(--warn); }
 .msg { padding: 12px 14px; border-radius: 14px; background: var(--soft); color: var(--dark); }
 .msg.bad { background: var(--bad-bg); color: var(--bad); }
+.msg.good { background: var(--good-bg); color: var(--good); }
 .msg.warn { background: var(--warn-bg); color: var(--warn); }
 
 .switch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; }
@@ -88,6 +89,17 @@ textarea { min-height: 84px; resize: vertical; field-sizing: content; }
 .diff { overflow-wrap: anywhere; }
 .diff del { color: var(--muted); }
 .diff ins { color: var(--good); font-weight: 600; text-decoration: none; }
+
+.pay-month { display: grid; gap: 4px; padding: 16px; border-radius: 18px; background: var(--dark); color: #fff; }
+.pay-month h2 { color: #fff; font-size: 1rem; font-weight: 500; }
+.pay-big { font: 700 1.45rem/1.2 var(--head); color: var(--dark); overflow-wrap: anywhere; }
+.pay-month .pay-big { font-size: 2rem; color: #fff; }
+.pay-split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+.pay-entry { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; cursor: pointer; }
+.pay-edit { color: var(--ind); font-weight: 600; text-decoration: underline; }
+.pay-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pay-list li { padding: 4px 12px; border-radius: 999px; background: var(--soft); color: var(--dark); }
+.pay-amount { font-size: 1.6rem; font-weight: 700; }
 
 .gate { max-width: 440px; margin: 0 auto; }
 .gate-top { display: grid; justify-items: center; gap: 6px; padding: 12px 16px 26px; border-radius: 0 0 26px 26px; background: linear-gradient(135deg, var(--ind), var(--dark)); color: #fff; text-align: center; }
@@ -131,7 +143,11 @@ body:has(.save) .toast { bottom: 130px; }
 .toast button { min-height: 44px; padding: 0 14px; border: 1.5px solid #fff; border-radius: 999px; background: none; color: #fff; font-weight: 700; cursor: pointer; }
 
 @media (max-width: 899px) { .desk { display: none; } }
-@media (max-width: 599px) { .two-lang .pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599px) {
+  .two-lang .pair { grid-template-columns: minmax(0, 1fr); }
+  /* leaves room for the phone's keypad */
+  .pay-box { margin-top: 10px; }
+}
 @media (min-width: 900px) {
   .phone-only { display: none; }
   .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }

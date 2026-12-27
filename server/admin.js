@@ -1,6 +1,7 @@
 import { ApiError, json, readJson } from "./http.js";
 import { addAdmin, changeAccount, clearSession, currentAdmin, hasAdmins, listAdmins, login, logout, removeAdmin, resetAdmin, setup, staySignedIn } from "./auth.js";
 import { findPlace } from "./maplink.js";
+import { addCash, editCash, removeCash, removeOnline, restoreCash, payments } from "./payments.js";
 import { editable, history, saveChange, undo } from "./store.js";
 
 const OPEN = { "POST login": login, "POST logout": logout, "POST setup": setup };
@@ -14,6 +15,12 @@ const SIGNED_IN = {
   "POST admins/remove": removeAdmin,
   "POST account": changeAccount,
   "POST place": findPlace,
+  "GET payments": payments,
+  "POST cash/add": addCash,
+  "POST cash/edit": editCash,
+  "POST cash/remove": removeCash,
+  "POST cash/restore": restoreCash,
+  "POST online/remove": removeOnline,
   "POST undo": async ({ env, admin, body }) => ({ body: await undo(env.DB, admin.username, body.version) }),
   "POST change": async ({ env, admin, body }) => {
     const { op, kind, id, newId, groupId, before, value, dir } = body;

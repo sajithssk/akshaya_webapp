@@ -9,3 +9,8 @@ dist
 !.dev.vars.example
 .env*
 .wrangler
+
+# bank reports, payment downloads and Google sign-ins, never commit
+*.pdf
+payments-*.csv
+.clasp*.json

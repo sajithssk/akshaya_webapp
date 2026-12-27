@@ -2,3 +2,4 @@
 SITE_HOST=localhost
 PEPPER=any-20-or-more-characters
 SETUP_CODE=any-20-or-more-characters
+REPORT_KEY=any-32-or-more-characters-used-by-the-gmail-script
