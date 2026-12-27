@@ -162,7 +162,7 @@ export default function Editor({ kind, id, groupId, blank, title, nameOf, backTo
   );
 }
 
-export function Screen({ title, backTo = "", children }) {
+export function Screen({ title, backTo = "", foot, children }) {
   const { s } = useAdmin();
   return (
     <section className="screen">
@@ -171,6 +171,7 @@ export function Screen({ title, backTo = "", children }) {
         <h1>{title}</h1>
       </header>
       <div className="body">{children}</div>
+      {foot && <div className="save">{foot}</div>}
     </section>
   );
 }

@@ -12,12 +12,28 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, username TEXT, n INTEGER NOT NULL, until INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS used_codes (hash TEXT PRIMARY KEY, used_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY, content TEXT NOT NULL, log TEXT NOT NULL, admin TEXT NOT NULL, at INTEGER NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, total INTEGER NOT NULL, day TEXT NOT NULL, today INTEGER NOT NULL)"
+  "CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, total INTEGER NOT NULL, day TEXT NOT NULL, today INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS cash (id TEXT PRIMARY KEY, day TEXT NOT NULL, paise INTEGER NOT NULL, note TEXT NOT NULL, added_by TEXT NOT NULL, at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS online (rrn TEXT PRIMARY KEY, day TEXT NOT NULL, paise INTEGER NOT NULL, report TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS reports (day TEXT PRIMARY KEY, arrived INTEGER NOT NULL, problem TEXT, removed_by TEXT)",
+  "CREATE TABLE IF NOT EXISTS payment_days (day TEXT PRIMARY KEY, cash INTEGER NOT NULL, cash_n INTEGER NOT NULL, online INTEGER NOT NULL, online_n INTEGER NOT NULL, report INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS script_status (id INTEGER PRIMARY KEY, installed TEXT NOT NULL, seen INTEGER NOT NULL)"
 ];
 
 export const createTables = (db) => db.batch(SCHEMA.map((sql) => db.prepare(sql)));
 
 export const isMissingTable = (e) => /no such table/i.test(String(e));
+
+// The live database gets a new table the first time it is needed.
+export async function withTables(db, work) {
+  try {
+    return await work();
+  } catch (e) {
+    if (!isMissingTable(e)) throw e;
+    await createTables(db);
+    return work();
+  }
+}
 export const isDuplicate = (e) => /UNIQUE constraint|SQLITE_CONSTRAINT/i.test(String(e));
 
 // Null until the first save, so the site keeps using the content shipped with the code.

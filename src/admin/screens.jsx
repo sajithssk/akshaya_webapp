@@ -31,6 +31,7 @@ export function Home({ onSignOut }) {
         </div>
         {nextYearMissing(content.specialDays, now.date) && <Message look="warn">{s.noNextYear(Number(now.date.slice(0, 4)) + 1)}</Message>}
         <nav className="stack" aria-label={s.home}>
+          <Row icon="rupee" title={s.payments} sub={s.paymentsSub} href="#payments" />
           <Row icon="list" title={s.services} sub={s.servicesSub(items.filter(isIncomplete).length)} href="#services" />
           <Row icon="bag" title={s.products} sub={s.productsSub(content.products.filter((p) => !p.hidden).length)} href="#products" />
           <Row icon="bell" title={s.notices} sub={showing ? s.noticesN(showing) : s.noticesNone} href="#notices" />

@@ -6,6 +6,7 @@ import { Button, Icon, Message } from "./ui.jsx";
 import { OwnPassword, SignIn } from "./SignIn.jsx";
 import { ContactEdit, DayEdit, GroupEdit, Home, Hours, MapEdit, NoticeEdit, Notices, ProductEdit, Products, ServiceEdit, Services, WeekEdit } from "./screens.jsx";
 import { Admins, History, MyAccount } from "./more.jsx";
+import { PayDay, PayMonth, Payments, setPayments } from "./Payments.jsx";
 import Preview from "./Preview.jsx";
 import "./admin.css";
 
@@ -26,6 +27,9 @@ function Page({ route, onSignOut }) {
     case "product": return <ProductEdit id={real(a)} />;
     case "contact": return <ContactEdit />;
     case "map": return <MapEdit />;
+    case "payments": return <Payments />;
+    case "payday": return <PayDay day={a} />;
+    case "paymonth": return <PayMonth month={a} />;
     case "history": return <History />;
     case "admins": return <Admins />;
     case "account": return <MyAccount />;
@@ -33,7 +37,8 @@ function Page({ route, onSignOut }) {
   }
 }
 
-const MENU = [["", "home", "home"], ["services", "list", "services", "service", "group"], ["products", "bag", "products", "product"], ["notices", "bell", "notices", "notice"], ["hours", "clock", "hours", "week", "day"], ["contact", "pin", "contact", "map"], ["history", "undo", "history"], ["admins", "users", "admins"], ["account", "user", "account"]];
+const PAY_PAGES = ["payments", "payday", "paymonth"];
+const MENU = [["", "home", "home"], ["payments", "rupee", ...PAY_PAGES], ["services", "list", "services", "service", "group"], ["products", "bag", "products", "product"], ["notices", "bell", "notices", "notice"], ["hours", "clock", "hours", "week", "day"], ["contact", "pin", "contact", "map"], ["history", "undo", "history"], ["admins", "users", "admins"], ["account", "user", "account"]];
 
 const readRoute = () => location.hash.slice(1);
 
@@ -132,8 +137,8 @@ function App() {
     }
   }, []);
 
-  const flash = useCallback((text, version) => setToast({ text, version }), []);
-  const value = useMemo(() => ({ s, lang, toggleLang: () => setLang(lang === "en" ? "ml" : "en"), content, setContent, guard, flash, previewing, togglePreview, setDraft, user, setMe }), [s, lang, content, guard, flash, previewing, togglePreview, user]);
+  const flash = useCallback((text, version, onUndo) => setToast({ text, version, onUndo }), []);
+  const value = useMemo(() => ({ s, lang, toggleLang: () => setLang(lang === "en" ? "ml" : "en"), content, setContent, guard, flash, previewing, togglePreview, setDraft, user, setMe, again }), [s, lang, content, guard, flash, previewing, togglePreview, user, again]);
 
   const signedIn = (who) => {
     setMe(who);
@@ -154,15 +159,17 @@ function App() {
     setPreviewing(false);
     setDraft(null);
     setContent(null);
+    setPayments(null);
+    setToast(null);
     setMe({ user: null, setup: false });
   };
 
   const undoLast = async () => {
-    const { version } = toast;
+    const { version, onUndo } = toast;
     setToast(null);
     try {
-      const result = await guard(() => call("POST", "undo", { version }));
-      setContent(result.content);
+      if (onUndo) await onUndo();
+      else setContent((await guard(() => call("POST", "undo", { version }))).content);
       setToast({ text: s.undone });
     } catch (e) {
       setToast({ text: errorText(s, e), bad: true });
@@ -177,11 +184,14 @@ function App() {
   else if (!content) page = <p className="loading">{s.loading}</p>;
   else {
     const name = route.split("/")[0];
+    // The preview shows the public site, where payments never appear.
+    const canPreview = !PAY_PAGES.includes(name);
+    const showPreview = previewing && canPreview;
     page = (
-      <div className={"app" + (previewing ? " previewing" : "")} hidden={again}>
+      <div className={"app" + (showPreview ? " previewing" : "")} hidden={again}>
         <header className="app-top">
           <a href="#" className="app-name"><img src="/logo.png" alt="" width="49" height="34" />{s.admin}</a>
-          <button type="button" className="lang-btn" aria-pressed={previewing} onClick={togglePreview}>{s.preview}</button>
+          {canPreview && <button type="button" className="lang-btn" aria-pressed={previewing} onClick={togglePreview}>{s.preview}</button>}
           <a className="lang-btn desk" href="/" target="_blank" rel="noopener">{s.viewSite}</a>
           <button type="button" className="lang-btn" onClick={value.toggleLang}>{s.langBtn}</button>
           <button type="button" className="lang-btn desk" onClick={signOut}>{s.signOut}</button>
@@ -192,7 +202,7 @@ function App() {
           ))}
         </nav>
         <main className={route ? "" : "at-home"}><Page key={name === "service" ? name : route} route={route} onSignOut={signOut} /></main>
-        {previewing && <Preview draft={draft} onClose={togglePreview} />}
+        {showPreview && <Preview draft={draft} onClose={togglePreview} />}
       </div>
     );
   }
@@ -204,7 +214,7 @@ function App() {
       {toast && (
         <div className={"toast" + (toast.bad ? " bad" : "")} role="status">
           <span>{toast.text}</span>
-          {toast.version && <button type="button" onClick={undoLast}>{s.undo}</button>}
+          {(toast.version || toast.onUndo) && <button type="button" onClick={undoLast}>{s.undo}</button>}
         </div>
       )}
     </AdminContext>

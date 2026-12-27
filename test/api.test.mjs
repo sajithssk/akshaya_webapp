@@ -239,7 +239,7 @@ test("locked out: a new setup code gives an existing admin a new password, once"
   await start(CODE_2);
   const owner = new Browser("10.0.3.1");
   assert.equal((await owner.post("setup", { code: CODE, username: name, password: "again1" })).error, "wrongCode");
-  const unknown = await owner.post("setup", { code: CODE_2, username: "stranger", password: "again1" });
+  const unknown = await owner.post("setup", { code: CODE_2, username: "nobody", password: "again1" });
   assert.deepEqual([unknown.error, unknown.names], ["noSuchAdmin", [name]], "whoever has the code can see the names");
   assert.equal((await owner.post("setup", { code: CODE_2, username: name, password: "again1" })).status, 200);
   assert.equal((await owner.get("admins")).admins.length, 1);
